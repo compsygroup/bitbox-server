@@ -16,11 +16,11 @@ WORKDIR /envs
 
 # 1. Environment for CUDA 11.8
 RUN python3 -m venv /envs/env_cuda118 && \
-    /envs/env_cuda118/bin/pip install --no-cache-dir --upgrade pip setuptools wheel fastapi uvicorn
+    /envs/env_cuda118/bin/pip install --no-cache-dir --upgrade pip setuptools wheel fastapi[standard] uvicorn
 
 # 2. Environment for CUDA 12.2
 RUN python3 -m venv /envs/env_cuda122 && \
-    /envs/env_cuda122/bin/pip install --no-cache-dir --upgrade pip setuptools wheel fastapi uvicorn
+    /envs/env_cuda122/bin/pip install --no-cache-dir --upgrade pip setuptools wheel fastapi[standard] uvicorn
 
 # Inject environment variables into activation scripts
 RUN echo 'export CUDA_HOME=/usr/local/cuda-11.8\nexport PATH=/usr/local/cuda-11.8/bin:$PATH\nexport LD_LIBRARY_PATH=/usr/local/cuda-11.8/lib64:$LD_LIBRARY_PATH' >> /envs/env_cuda118/bin/activate
