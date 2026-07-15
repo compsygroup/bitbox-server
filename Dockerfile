@@ -4,7 +4,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Install system utilities, Python 3.10, and CUDA 11.8
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    wget curl git build-essential python3.10 python3.10-dev python3.10-venv python3-pip libxml2 \
+    wget curl git build-essential python3.10 python3.10-dev python3.10-venv python3-pip \
+    libxml2 openssh-client git \
     && rm -rf /var/lib/apt/lists/*
 
 # Install CUDA 11.8 alongside CUDA 12.2

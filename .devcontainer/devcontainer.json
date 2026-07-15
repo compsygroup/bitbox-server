@@ -3,13 +3,27 @@
   "dockerComposeFile": "../docker-compose.yml",
   "service": "web_app",
   "workspaceFolder": "/workspace",
+  
+  // 1. Automatically copy your host Git config (name/email) into the container
   "customizations": {
     "vscode": {
       "extensions": [
         "ms-python.python",
         "ms-python.vscode-pylance"
-      ]
+      ],
+      "settings": {
+        "git.autofetch": true
+      }
     }
   },
+
+  // 2. Pass your local SSH authentication socket into the container
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": "/tmp/vscode-ssh-auth-sock"
+  },
+  "mounts": [
+    "source=${localEnv:SSH_AUTH_SOCK},target=/tmp/vscode-ssh-auth-sock,type=bind"
+  ],
+
   "remoteUser": "root"
 }
