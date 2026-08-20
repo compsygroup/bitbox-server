@@ -1,3 +1,8 @@
+01_MorphableModel.mat
+Dockerfile_draft
+ca.chop-prod.goskope.com.pem
+certadmin_netskope.pem
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
