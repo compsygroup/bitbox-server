@@ -214,20 +214,26 @@ RUN cp /app/3DI/video_detect_* . && \
 # --------------------------------------------------------------
 # 8. 3DI and FacialBasis require the BFM face model file
 # --------------------------------------------------------------
-COPY 01_MorphableModel.mat /app/3DI/models/raw/
-COPY 01_MorphableModel.mat /app/FacialBasis/data/raw/
+# COPY 01_MorphableModel.mat /app/3DI/models/raw/
+# COPY 01_MorphableModel.mat /app/FacialBasis/data/raw/
 
-RUN set -eux && \
-    export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH && \
-    cd /app/3DI/models && \
-    /envs/env_3di/bin/python prepare_BFM.py && \
-    cd /app/FacialBasis && \
-    /envs/env_3di/bin/python prepare_BFM.py && \
-    cp -rf /app/FacialBasis/data/BFMmm-23660 /app/FacialBasis/models/MMs/. && \
-    rm -f /app/3DI/models/raw/01_MorphableModel.mat /app/FacialBasis/data/raw/01_MorphableModel.mat
+# RUN set -eux && \
+#     export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH && \
+#     cd /app/3DI/models && \
+#     /envs/env_3di/bin/python prepare_BFM.py && \
+#     cd /app/FacialBasis && \
+#     /envs/env_3di/bin/python prepare_BFM.py && \
+#     cp -rf /app/FacialBasis/data/BFMmm-23660 /app/FacialBasis/models/MMs/. && \
+#     rm -f /app/3DI/models/raw/01_MorphableModel.mat /app/FacialBasis/data/raw/01_MorphableModel.mat
 
 # --------------------------------------------------------------
 # Workspace & Execution Setup
 # --------------------------------------------------------------
 WORKDIR /workspace
+
+# Add entrypoint script to handle runtime BFM generation
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["/bin/bash"]
