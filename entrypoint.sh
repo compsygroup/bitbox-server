@@ -10,6 +10,7 @@ if [ -d "$MOUNT_DIR/MMs_3DI" ] && [ -d "$MOUNT_DIR/MMs_FB" ]; then
     echo "Found previously generated BFM models in mounted volume. Copying to app directories..."
     cp -r "$MOUNT_DIR/MMs_3DI/"* "$DIR_3DI/models/MMs/"
     cp -r "$MOUNT_DIR/MMs_FB/"* "$DIR_FB/models/MMs/"
+    cp -r "$MOUNT_DIR/MMs_FB/BFMmm-23660" "$DIR_FB/data/"
 else
     if [ -f "$BFM_FILE" ]; then
         echo "Found 01_MorphableModel.mat. Generating BFM derivatives..."
@@ -19,12 +20,12 @@ else
         echo "Processing 3DI BFM..."
         cp "$BFM_FILE" "$DIR_3DI/models/raw/"
         cd "$DIR_3DI/models"
-        /envs/env_3di/bin/python prepare_BFM.py
+        /envs/env_3di/bin/python prepare_BFM.py > /dev/null 2>&1
         
         echo "Processing FacialBasis BFM..."
         cp "$BFM_FILE" "$DIR_FB/data/raw/"
         cd "$DIR_FB"
-        /envs/env_3di/bin/python prepare_BFM.py
+        /envs/env_3di/bin/python prepare_BFM.py > /dev/null 2>&1
         cp -rf "$DIR_FB/data/BFMmm-23660" "$DIR_FB/models/MMs/."
         
         echo "Persisting generated models to host volume for future runs..."

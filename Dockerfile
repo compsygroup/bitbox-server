@@ -212,19 +212,76 @@ RUN cp /app/3DI/video_detect_* . && \
     cp /app/3DI/scripts/produce_canonicalized_3Dlandmarks.py .
 
 # --------------------------------------------------------------
-# 8. 3DI and FacialBasis require the BFM face model file
+# 8. Install Openface
 # --------------------------------------------------------------
-# COPY 01_MorphableModel.mat /app/3DI/models/raw/
-# COPY 01_MorphableModel.mat /app/FacialBasis/data/raw/
+ENV OPENFACE_DIR=/app/OpenFace \
+    OPENFACE_CONFIG_DIR=/usr/local/etc/OpenFace \
+    PATH=/app/OpenFace/build/bin:${PATH}
 
-# RUN set -eux && \
-#     export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH && \
-#     cd /app/3DI/models && \
-#     /envs/env_3di/bin/python prepare_BFM.py && \
-#     cd /app/FacialBasis && \
-#     /envs/env_3di/bin/python prepare_BFM.py && \
-#     cp -rf /app/FacialBasis/data/BFMmm-23660 /app/FacialBasis/models/MMs/. && \
-#     rm -f /app/3DI/models/raw/01_MorphableModel.mat /app/FacialBasis/data/raw/01_MorphableModel.mat
+ARG DLIB_VERSION=19.24.6
+ARG OPENFACE_REF=OpenFace_2.2.0
+
+RUN set -eux; \
+    cd /tmp; \
+    wget -q "https://github.com/davisking/dlib/archive/refs/tags/v${DLIB_VERSION}.tar.gz" -O dlib.tar.gz; \
+    tar -xzf dlib.tar.gz; \
+    rm dlib.tar.gz; \
+    mkdir -p "dlib-${DLIB_VERSION}/build"; \
+    cd "dlib-${DLIB_VERSION}/build"; \
+    cmake .. -DCMAKE_BUILD_TYPE=Release -DDLIB_USE_CUDA=OFF; \
+    make -j"$(nproc)"; \
+    make install; \
+    ldconfig; \
+    rm -rf "/tmp/dlib-${DLIB_VERSION}"
+
+# Clone, build, and configure OpenFace
+WORKDIR /app
+RUN set -eux; \
+    git clone --branch "${OPENFACE_REF}" --depth 1 --recursive https://github.com/TadasBaltrusaitis/OpenFace.git "${OPENFACE_DIR}"; \
+    cd "${OPENFACE_DIR}"; \
+    bash ./download_models.sh; \
+    mkdir -p build; \
+    cd build; \
+    cmake .. \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DOpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4; \
+    make -j"$(nproc)"; \
+    make install; \
+    ldconfig; \
+    mkdir -p "${OPENFACE_CONFIG_DIR}/classifiers" "${OPENFACE_DIR}/classifiers"; \
+    cp /opt/opencv-4.8.1/share/opencv4/haarcascades/haarcascade_frontalface_alt.xml "${OPENFACE_CONFIG_DIR}/classifiers/"; \
+    ln -sf "${OPENFACE_CONFIG_DIR}/classifiers/haarcascade_frontalface_alt.xml" "${OPENFACE_DIR}/classifiers/haarcascade_frontalface_alt.xml"; \
+    rm -rf "${OPENFACE_DIR}/.git"
+
+# --------------------------------------------------------------
+# 9. Install TalkNet-ASD
+# --------------------------------------------------------------
+WORKDIR /app
+RUN git clone https://github.com/TaoRuijie/TalkNet-ASD.git /app/TalkNet-ASD
+
+RUN /envs/env_3di/bin/pip install --no-cache-dir \
+    torchaudio==2.1.0 \
+    --extra-index-url https://download.pytorch.org/whl/cu121
+
+RUN /envs/env_3di/bin/pip install --no-cache-dir \
+    tqdm \
+    python_speech_features \
+    gdown \
+    youtube-dl \
+    ffmpeg-python \
+    numpy==1.24.4 \
+    click \
+    platformdirs && \
+    /envs/env_3di/bin/pip install --no-cache-dir --no-deps scenedetect==0.5.6.1
+
+# Patch numpy deprecation and globally suppress numpy subnormal warnings
+RUN sed -i 's/np\.int/int/g' /app/TalkNet-ASD/model/faceDetector/s3fd/box_utils.py
+ENV PYTHONWARNINGS="ignore:The value of the smallest subnormal for:UserWarning"
+
+# Download Pretrained Models for TalkNet-ASD
+WORKDIR /app/TalkNet-ASD
+RUN /envs/env_3di/bin/gdown 1AbN9fCf9IexMxEKXLQY2KYBlb-IhSEea -O /app/TalkNet-ASD/pretrain_TalkSet.model && \
+    /envs/env_3di/bin/gdown 1KafnHz7ccT-3IyddBsL5yi2xGtxAKypt -O /app/TalkNet-ASD/model/faceDetector/s3fd/sfd_face.pth
 
 # --------------------------------------------------------------
 # Workspace & Execution Setup
