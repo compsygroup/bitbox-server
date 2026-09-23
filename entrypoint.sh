@@ -72,21 +72,3 @@ fi
 
 cd /app
 exec "$@"
-
-
-
-# # --------------------------------------------------------------
-# # SAM-Body4D Checkpoint Initialization
-# # --------------------------------------------------------------
-# if [ -d "$MOUNT_DIR/sam_models" ]; then
-#     echo "Found SAM-Body4D models. Linking to application directory..."
-#     # Create a symlink from the mounted volume directly to where SAM expects them
-#     ln -sfn "$MOUNT_DIR/sam_models" "$DIR_SAM/checkpoints"
-#     /envs/env_sambody/bin/python /app/SAM-Body4D/scripts/setup.py --ckpt-root /app/SAM-Body4D/checkpoints
-# else
-#     echo "======================================================================"
-#     echo "WARNING: SAM-Body4D Checkpoints missing!"
-#     echo "The directory 'sam_models' was not found in $MOUNT_DIR."
-#     echo "You will not be able to use SAM-Body4D."
-#     echo "======================================================================"
-# fi
