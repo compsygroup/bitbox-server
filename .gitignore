@@ -1,5 +1,5 @@
-bfm_model/
-bfm_model/*
+models/
+model/*
 01_MorphableModel.mat
 Dockerfile_draft
 ca.chop-prod.goskope.com.pem

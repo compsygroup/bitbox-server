@@ -13,7 +13,7 @@ ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 
 # --------------------------------------------------------------
-# 1. System Dependencies & Build Tools
+# System Dependencies & Build Tools
 # --------------------------------------------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
     wget curl git build-essential cmake g++ unzip ffmpeg \
@@ -31,14 +31,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # --------------------------------------------------------------
-# 2. Install Secondary CUDA Toolkit (CUDA 11.8)
+# Install Secondary CUDA Toolkit (CUDA 11.8)
 # --------------------------------------------------------------
 RUN wget --no-check-certificate https://developer.download.nvidia.com/compute/cuda/11.8.0/local_installers/cuda_11.8.0_520.61.05_linux.run && \
     sh cuda_11.8.0_520.61.05_linux.run --silent --toolkit --toolkitpath=/usr/local/cuda-11.8 && \
     rm -f cuda_11.8.0_520.61.05_linux.run
 
 # --------------------------------------------------------------
-# 3. Create Virtual Environment for 3DI (CUDA 12.2)
+# Create Virtual Environment for 3DI (CUDA 12.2)
 # --------------------------------------------------------------
 WORKDIR /envs
 RUN python3 -m venv /envs/env_3di && \
@@ -52,7 +52,7 @@ RUN echo 'export CUDA_HOME=/usr/local/cuda-12.2' >> /envs/env_3di/bin/activate &
     echo 'export OpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4' >> /envs/env_3di/bin/activate
 
 # --------------------------------------------------------------
-# 4. Install Python Dependencies for 3DI
+# Install Python Dependencies for 3DI
 # --------------------------------------------------------------
 RUN /envs/env_3di/bin/pip install --no-cache-dir \
     torch==2.1.0 torchvision==0.16.0 triton==2.1.0 \
@@ -96,7 +96,7 @@ RUN /envs/env_3di/bin/pip install --no-cache-dir \
     zipp==3.18.1
 
 # --------------------------------------------------------------
-# 5. Compile & Install OpenCV 4.8.1 with CUDA 12.2
+# Compile & Install OpenCV 4.8.1 with CUDA 12.2
 # --------------------------------------------------------------
 WORKDIR /tmp/opencv_build
 RUN git clone --branch 4.8.1 --depth 1 https://github.com/opencv/opencv.git && \
@@ -139,7 +139,7 @@ RUN git clone --branch 4.8.1 --depth 1 https://github.com/opencv/opencv.git && \
     cd / && rm -rf /tmp/opencv_build
 
 # --------------------------------------------------------------
-# 6. Install 3DI
+# Install 3DI
 # --------------------------------------------------------------
 WORKDIR /app
 RUN git clone --branch bitbox_v1 https://github.com/compsygroup/3DI.git /app_3di_tmp && \
@@ -157,7 +157,7 @@ RUN git clone --branch bitbox_v1 https://github.com/compsygroup/3DI.git /app_3di
     rm -rf /app_3di_tmp
 
 # --------------------------------------------------------------
-# 7. Install FacialBasis, nvdiffrast, & Models
+# Install FacialBasis, nvdiffrast, & Models
 # --------------------------------------------------------------
 # Install nvdiffrast into the 3DI virtual environment
 RUN git clone https://github.com/NVlabs/nvdiffrast /tmp/nvdiffrast && \
@@ -212,7 +212,7 @@ RUN cp /app/3DI/video_detect_* . && \
     cp /app/3DI/scripts/produce_canonicalized_3Dlandmarks.py .
 
 # --------------------------------------------------------------
-# 8. Install Openface
+# Install Openface
 # --------------------------------------------------------------
 ENV OPENFACE_DIR=/app/OpenFace \
     OPENFACE_CONFIG_DIR=/usr/local/etc/OpenFace \
@@ -254,7 +254,7 @@ RUN set -eux; \
     rm -rf "${OPENFACE_DIR}/.git"
 
 # --------------------------------------------------------------
-# 9. Install TalkNet-ASD
+# Install TalkNet-ASD
 # --------------------------------------------------------------
 WORKDIR /app
 RUN git clone https://github.com/TaoRuijie/TalkNet-ASD.git /app/TalkNet-ASD
@@ -284,13 +284,120 @@ RUN /envs/env_3di/bin/gdown 1AbN9fCf9IexMxEKXLQY2KYBlb-IhSEea -O /app/TalkNet-AS
     /envs/env_3di/bin/gdown 1KafnHz7ccT-3IyddBsL5yi2xGtxAKypt -O /app/TalkNet-ASD/model/faceDetector/s3fd/sfd_face.pth
 
 # --------------------------------------------------------------
+# Install SAM-3D-Body (Isolated Python 3.11 Environment with CUDA 12.2)
+# --------------------------------------------------------------
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common && \
+    add-apt-repository ppa:deadsnakes/ppa -y && \
+    apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 python3.11-dev python3.11-venv && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN python3.11 -m venv /envs/env_sam3dbody && \
+    /envs/env_sam3dbody/bin/pip install --no-cache-dir --upgrade pip wheel "setuptools<82" ninja
+
+# Setup Environment Activation Variables for CUDA 12.2
+RUN echo 'export CUDA_HOME=/usr/local/cuda-12.2' >> /envs/env_sam3dbody/bin/activate && \
+    echo 'export PATH=/usr/local/cuda-12.2/bin:$PATH' >> /envs/env_sam3dbody/bin/activate && \
+    echo 'export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH' >> /envs/env_sam3dbody/bin/activate && \
+    echo 'export PKG_CONFIG_PATH=/opt/opencv-4.8.1/lib/pkgconfig:$PKG_CONFIG_PATH' >> /envs/env_sam3dbody/bin/activate && \
+    echo 'export OpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4' >> /envs/env_sam3dbody/bin/activate
+
+RUN export CUDA_HOME=/usr/local/cuda-12.2 && \
+    export PATH=/usr/local/cuda-12.2/bin:$PATH && \
+    export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH && \
+    export PKG_CONFIG_PATH=/opt/opencv-4.8.1/lib/pkgconfig:$PKG_CONFIG_PATH && \
+    export OpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4 && \
+    # Install PyTorch 
+    /envs/env_sam3dbody/bin/pip install --no-cache-dir \
+        torch torchvision \
+        --index-url https://download.pytorch.org/whl/cu121 && \
+    # Install dependencies for SAM-3D-Body
+    /envs/env_sam3dbody/bin/pip install pytorch-lightning pyrender \
+    yacs scikit-image einops timm dill pandas rich hydra-core hydra-submitit-launcher \
+    hydra-colorlog pyrootutils webdataset chump networkx==3.2.1 roma joblib seaborn \
+    wandb appdirs appnope ffmpeg cython jsonlines pytest xtcocotools loguru optree \
+    fvcore black pycocotools tensorboard && \
+    # Install Detectron2 (specific commit) for SAM-3D-Body
+    /envs/env_sam3dbody/bin/pip install --no-build-isolation --no-deps \
+        'git+https://github.com/facebookresearch/detectron2.git@a1ce2f9' && \
+    # Install MoGe
+    /envs/env_sam3dbody/bin/pip install git+https://github.com/microsoft/MoGe.git && \
+    # Install SAM3 (minimal installation of sam3 only to support its inference)
+    cd /tmp && \
+    git clone https://github.com/facebookresearch/sam3.git && \
+    cd sam3 && \
+    /envs/env_sam3dbody/bin/pip install -e . && \
+    /envs/env_sam3dbody/bin/pip install decord psutil && \
+    cd /app && rm -rf /tmp/sam3 && \
+    # Install SAM-3D-Body
+    git clone https://github.com/facebookresearch/sam-3d-body.git /app/SAM-3D-Body
+
+# Route Detectron2 (FVCore) and PyTorch caches to the persistent host mount
+ENV FVCORE_CACHE=/app/models/sam_models/fvcore_cache
+ENV TORCH_HOME=/app/models/sam_models/torch_cache
+ENV HF_HOME=/app/models/sam_models/hf_cache
+
+# --------------------------------------------------------------
 # Workspace & Execution Setup
 # --------------------------------------------------------------
-WORKDIR /workspace
+WORKDIR /app
 
-# Add entrypoint script to handle runtime BFM generation
+# Add entrypoint script
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["/bin/bash"]
+
+
+
+
+
+# # --------------------------------------------------------------
+# # 10. Install SAM-Body4D (Isolated Python 3.12 Environment with CUDA 11.8)
+# # --------------------------------------------------------------
+# RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common && \
+#     add-apt-repository ppa:deadsnakes/ppa -y && \
+#     apt-get update && apt-get install -y --no-install-recommends \
+#     python3.12 python3.12-dev python3.12-venv && \
+#     rm -rf /var/lib/apt/lists/*
+
+# WORKDIR /envs
+# RUN python3.12 -m venv /envs/env_sambody && \
+#     /envs/env_sambody/bin/pip install --no-cache-dir --upgrade pip wheel "setuptools<82" ninja
+
+# # Setup Environment Activation Variables for CUDA 11.8
+# RUN echo 'export CUDA_HOME=/usr/local/cuda-11.8' >> /envs/env_sambody/bin/activate && \
+#     echo 'export PATH=/usr/local/cuda-11.8/bin:$PATH' >> /envs/env_sambody/bin/activate && \
+#     echo 'export LD_LIBRARY_PATH=/usr/local/cuda-11.8/lib64:$LD_LIBRARY_PATH' >> /envs/env_sambody/bin/activate
+
+# WORKDIR /app
+# RUN git clone https://github.com/gaomingqi/sam-body4d.git /app/SAM-Body4D
+
+# WORKDIR /app/SAM-Body4D
+# RUN export CUDA_HOME=/usr/local/cuda-11.8 && \
+#     export PATH=/usr/local/cuda-11.8/bin:$PATH && \
+#     export LD_LIBRARY_PATH=/usr/local/cuda-11.8/lib64:$LD_LIBRARY_PATH && \
+#     # Install PyTorch 
+#     /envs/env_sambody/bin/pip install --no-cache-dir \
+#         torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 \
+#         --index-url https://download.pytorch.org/whl/cu118 && \
+#     # Install Detectron2 
+#     /envs/env_sambody/bin/pip install --no-cache-dir \
+#         'git+https://github.com/facebookresearch/detectron2.git@a1ce2f9' \
+#         --no-build-isolation --no-deps && \
+#     # Patch the conflicting NumPy requirement in sam3 to prevent resolution failures
+#     # sed -i 's/numpy==1.26/numpy/g' models/sam3/pyproject.toml && \
+#     # Install sam3 and body4d
+#     /envs/env_sambody/bin/pip install --no-cache-dir -e models/sam3 && \
+#     /envs/env_sambody/bin/pip install --no-cache-dir -e .
+#     # /envs/env_sambody/bin/pip install --no-cache-dir \
+#     #     --extra-index-url https://download.pytorch.org/whl/cu118 \
+#     #     -e models/sam3 && \
+#     # /envs/env_sambody/bin/pip install --no-cache-dir \
+#     #     --extra-index-url https://download.pytorch.org/whl/cu118 \
+#     #     -e .
+
+# # Route Detectron2/iopath cache to the persistent host mount
+# ENV FVCORE_CACHE=/app/models/fvcore_cache

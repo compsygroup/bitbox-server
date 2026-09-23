@@ -1,11 +1,15 @@
 #!/bin/bash
 set -e
 
-MOUNT_DIR="/app/bfm_model"
+MOUNT_DIR="/app/models"
 BFM_FILE="$MOUNT_DIR/01_MorphableModel.mat"
 DIR_3DI="/app/3DI"
 DIR_FB="/app/FacialBasis"
+DIR_SAM="/app/SAM-3D-Body"
 
+# --------------------------------------------------------------
+# BFM Model Initialization
+# --------------------------------------------------------------
 if [ -d "$MOUNT_DIR/MMs_3DI" ] && [ -d "$MOUNT_DIR/MMs_FB" ]; then
     echo "Found previously generated BFM models in mounted volume. Copying to app directories..."
     cp -r "$MOUNT_DIR/MMs_3DI/"* "$DIR_3DI/models/MMs/"
@@ -42,11 +46,47 @@ else
         echo "WARNING: BFM Face Model missing!"
         echo "The file 01_MorphableModel.mat was not found in $MOUNT_DIR."
         echo "You will not be able to use 3DI or FacialBasis."
-        echo "To enable these features, obtain the file legally and mount it."
-        echo "Example: docker run -v /path/to/your/bfm:/app/bfm_model bitbox-server"
         echo "======================================================================"
     fi
 fi
 
-cd /workspace
+# --------------------------------------------------------------
+# SAM-3D-Body Checkpoint Initialization
+# --------------------------------------------------------------
+if [ -d "$MOUNT_DIR/sam_models" ]; then
+    echo "Found SAM-3D-Body models. Linking to application directory..."
+    # Create a symlink from the mounted volume directly to where SAM expects them
+    ln -sfn "$MOUNT_DIR/sam_models" "$DIR_SAM/checkpoints"
+    #/envs/env_sam3dbody/bin/python /app/SAM-3D-Body/scripts/setup.py --ckpt-root /app/SAM-3D-Body/checkpoints
+
+    export FVCORE_CACHE="$MOUNT_DIR/sam_models/fvcore_cache"
+    export TORCH_HOME="$MOUNT_DIR/sam_models/torch_home"
+    export HF_HOME="$MOUNT_DIR/sam_models/hf_cache"
+else
+    echo "======================================================================"
+    echo "WARNING: SAM-3D-Body Checkpoints missing!"
+    echo "The directory 'sam_models' was not found in $MOUNT_DIR."
+    echo "You will not be able to use SAM-3D-Body."
+    echo "======================================================================"
+fi
+
+cd /app
 exec "$@"
+
+
+
+# # --------------------------------------------------------------
+# # SAM-Body4D Checkpoint Initialization
+# # --------------------------------------------------------------
+# if [ -d "$MOUNT_DIR/sam_models" ]; then
+#     echo "Found SAM-Body4D models. Linking to application directory..."
+#     # Create a symlink from the mounted volume directly to where SAM expects them
+#     ln -sfn "$MOUNT_DIR/sam_models" "$DIR_SAM/checkpoints"
+#     /envs/env_sambody/bin/python /app/SAM-Body4D/scripts/setup.py --ckpt-root /app/SAM-Body4D/checkpoints
+# else
+#     echo "======================================================================"
+#     echo "WARNING: SAM-Body4D Checkpoints missing!"
+#     echo "The directory 'sam_models' was not found in $MOUNT_DIR."
+#     echo "You will not be able to use SAM-Body4D."
+#     echo "======================================================================"
+# fi
