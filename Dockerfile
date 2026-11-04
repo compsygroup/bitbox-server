@@ -47,7 +47,7 @@ RUN python3 -m venv /envs/env_3di && \
 # Setup Environment Activation Variables
 RUN echo 'export CUDA_HOME=/usr/local/cuda-12.2' >> /envs/env_3di/bin/activate && \
     echo 'export PATH=/usr/local/cuda-12.2/bin:$PATH' >> /envs/env_3di/bin/activate && \
-    echo 'export LD_LIBRARY_PATH=/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH' >> /envs/env_3di/bin/activate && \
+    echo 'export LD_LIBRARY_PATH=/envs/env_3di/lib/python3.10/site-packages/nvidia/cublas/lib:/opt/opencv-4.8.1/lib:/usr/local/cuda-12.2/lib64:$LD_LIBRARY_PATH' >> /envs/env_3di/bin/activate && \
     echo 'export PKG_CONFIG_PATH=/opt/opencv-4.8.1/lib/pkgconfig:$PKG_CONFIG_PATH' >> /envs/env_3di/bin/activate && \
     echo 'export OpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4' >> /envs/env_3di/bin/activate
 
@@ -137,6 +137,12 @@ RUN git clone --branch 4.8.1 --depth 1 https://github.com/opencv/opencv.git && \
       ../opencv && \
     make -j$(nproc) && make install && ldconfig && \
     cd / && rm -rf /tmp/opencv_build
+
+# prevent opencv-python being installed from pip and overwriting the CUDA-enabled OpenCV installation
+RUN mkdir -p /envs/env_3di/lib/python3.10/site-packages/opencv_python-4.8.1.dist-info && \
+    printf "Metadata-Version: 2.1\nName: opencv-python\nVersion: 4.8.1\n" > /envs/env_3di/lib/python3.10/site-packages/opencv_python-4.8.1.dist-info/METADATA && \
+    mkdir -p /envs/env_3di/lib/python3.10/site-packages/opencv_python_headless-4.8.1.dist-info && \
+    printf "Metadata-Version: 2.1\nName: opencv-python-headless\nVersion: 4.8.1\n" > /envs/env_3di/lib/python3.10/site-packages/opencv_python_headless-4.8.1.dist-info/METADATA
 
 # --------------------------------------------------------------
 # Install 3DI

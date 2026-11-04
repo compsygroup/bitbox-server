@@ -48,23 +48,8 @@ touch "$TORCH_HUB_PATH/trusted_list"
 # Omitting --local-dir forces the CLI to build the native blobs/snapshots cache tree
 hf download Ruicheng/moge-2-vitl-normal model.pt
 
+# TRACE
+curl -L -k "https://download.pytorch.org/models/resnet18-f37072fd.pth" -o $TORCH_HUB_PATH/checkpoints/resnet18-f37072fd.pth
+curl -L -k "https://github.com/DefTruth/torchlm/releases/download/torchlm-0.1.6-alpha/pipnet_resnet18_10x68x32x256_300w.pth" -o $TORCH_HUB_PATH/checkpoints/pipnet_resnet18_10x68x32x256_300w.pth
+
 echo "Download complete."
-
-
-
-# # 1. Depth Anything v2 (vitl)
-# hf download depth-anything/Depth-Anything-V2-Large depth_anything_v2_vitl.pth \
-#   --local-dir "$TARGET_DIR"
-
-# # 2. Diffusion-VAS Amodal Segmentation & Content Completion (Full Directories)
-# hf download kaihuac/diffusion-vas-amodal-segmentation \
-#   --local-dir "$TARGET_DIR/diffusion-vas-amodal-segmentation"
-# touch "$TARGET_DIR/diffusion-vas-amodal-segmentation/.complete"
-
-# hf download kaihuac/diffusion-vas-content-completion \
-#   --local-dir "$TARGET_DIR/diffusion-vas-content-completion"
-# touch "$TARGET_DIR/diffusion-vas-content-completion/.complete"
-
-# # 3. MoGe-2 ViTL Normal
-# hf download Ruicheng/moge-2-vitl-normal model.pt \
-#   --local-dir "$TARGET_DIR/moge-2-vitl-normal"
