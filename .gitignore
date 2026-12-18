@@ -1,5 +1,7 @@
 models/
-model/*
+models/*
+data/
+data/*
 01_MorphableModel.mat
 Dockerfile_draft
 ca.chop-prod.goskope.com.pem

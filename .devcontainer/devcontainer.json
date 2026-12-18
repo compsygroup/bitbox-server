@@ -1,10 +1,23 @@
 {
   "name": "Bitbox Server Dev Container",
-  "dockerComposeFile": "../docker-compose.yml",
-  "service": "web_app",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
   "workspaceFolder": "/workspace",
-  
-  // 1. Automatically copy your host Git config (name/email) into the container
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "mounts": [
+    "source=${localWorkspaceFolder}/models,target=/app/models,type=bind",
+    "source=${localWorkspaceFolder}/data/input,target=/app/data/input,type=bind",
+    "source=${localWorkspaceFolder}/data/output,target=/app/data/output,type=bind",
+    "source=${localEnv:SSH_AUTH_SOCK},target=/tmp/vscode-ssh-auth-sock,type=bind"
+  ],
+  "forwardPorts": [8000],
+  "runArgs": [
+    "--gpus", "all"
+  ],
+  "postStartCommand": "/entrypoint.sh",
+  "postCreateCommand": "echo 'source /envs/bitbox/bin/activate' >> ~/.bashrc",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -12,18 +25,15 @@
         "ms-python.vscode-pylance"
       ],
       "settings": {
-        "git.autofetch": true
+        "git.autofetch": true,
+        "python.defaultInterpreterPath": "/envs/bitbox/bin/python"
       }
     }
   },
-
-  // 2. Pass your local SSH authentication socket into the container
   "remoteEnv": {
-    "SSH_AUTH_SOCK": "/tmp/vscode-ssh-auth-sock"
+    "SSH_AUTH_SOCK": "/tmp/vscode-ssh-auth-sock",
+    "NVIDIA_VISIBLE_DEVICES": "all"
   },
-  "mounts": [
-    "source=${localEnv:SSH_AUTH_SOCK},target=/tmp/vscode-ssh-auth-sock,type=bind"
-  ],
-
-  "remoteUser": "root"
+  "remoteUser": "root",
+  "updateRemoteUserUID": false
 }

@@ -115,7 +115,7 @@ RUN export CUDA_HOME=/usr/local/cuda-12.2 PATH=/usr/local/cuda-12.2/bin:$PATH \
 # Install 3DI
 # --------------------------------------------------------------
 WORKDIR /app
-RUN git clone --branch bitbox_v1 https://github.com/compsygroup/3DI.git /app_3di_tmp && \
+RUN git clone --branch bitbox_v1.1 https://github.com/compsygroup/3DI.git /app_3di_tmp && \
     ln -sfn /usr/local/cuda-12.2 /usr/local/cuda && \
     export CUDACXX=/usr/local/cuda-12.2/bin/nvcc CUDA_HOME=/usr/local/cuda-12.2 \
            PATH=/usr/local/cuda-12.2/bin:$PATH \
@@ -123,22 +123,10 @@ RUN git clone --branch bitbox_v1 https://github.com/compsygroup/3DI.git /app_3di
            PKG_CONFIG_PATH=/opt/opencv-4.8.1/lib/pkgconfig:$PKG_CONFIG_PATH \
            OpenCV_DIR=/opt/opencv-4.8.1/lib/cmake/opencv4 && \
     cd /app_3di_tmp/build && chmod +x builder.sh && ./builder.sh && \
-    cd /app_3di_tmp/build/scripts && chmod +x compute_local_exp_coefficients.py learn_localised_bases.py produce_canonicalized_3Dlandmarks.py save_identity_and_shape.py total_variance_rec_pose.py total_variance_rec.py && \
-    cd /app_3di_tmp/build && chmod +x process_video.py multiframe_from_images.py && \
+    cd /app_3di_tmp/build && chmod +x *.py && \
+    cd /app_3di_tmp/build/scripts && chmod +x *.py && \
     mv /app_3di_tmp/build /app/3DI && \
     rm -rf /app_3di_tmp
-
-# --------------------------------------------------------------
-# Install TRACE
-# --------------------------------------------------------------
-WORKDIR /app
-RUN git clone https://github.com/compsygroup/trace.git /app/Trace && \
-    cd /app/Trace && \
-    /bin/bash -c "source /envs/bitbox/bin/activate && pip freeze | grep -v '^\-e' | grep -v '@' > /tmp/constraints.txt && pip install -c /tmp/constraints.txt -r requirements.txt && chmod +x setup.sh && ./setup.sh" && \
-    sed -i '1i import torch' facetrace/__init__.py && \
-    sed -i 's/from collections import Mapping, OrderedDict/from collections.abc import Mapping\nfrom collections import OrderedDict/g' third_party/BoT-SORT/fast_reid/fastreid/evaluation/testing.py && \
-    find third_party/BoT-SORT/fast_reid/ -name "*.py" -exec sed -i 's/from collections import Mapping/from collections.abc import Mapping/g' {} + && \
-    find third_party/BoT-SORT/fast_reid/ -name "*.py" -exec sed -i 's/from torch._six import.*/string_classes = str; int_classes = int/g' {} +
 
 # --------------------------------------------------------------
 # Install FacialBasis
@@ -177,6 +165,13 @@ RUN cp /app/3DI/video_detect_* . && cp /app/3DI/video_undistort . && cp -r /app/
     cp -r /app/3DI/models/dat_files models/ && \
     cp -r /app/3DI/models/MMs/ models/ && \
     cp /app/3DI/scripts/produce_canonicalized_3Dlandmarks.py .
+
+WORKDIR /app/FacialBasis
+RUN git clone https://github.com/sariyanidi/face_alignment_opencv.git && \
+    mv face_alignment_opencv /app/FacialBasis/face_alignment && \
+    chmod +x /app/FacialBasis/face_alignment/*.py && \
+    sed -i 's|parser.add_argument("video_path".*|&\nparser.add_argument("output_path", type=str, help="Path for output files")|' /app/FacialBasis/face_alignment/process_video.py && \
+    sed -i 's|csv_path = .*|csv_path = os.path.join(args.output_path, os.path.splitext(os.path.basename(args.video_path))[0] + ".landmarks")|' /app/FacialBasis/face_alignment/process_video.py
 
 # --------------------------------------------------------------
 # Install Openface
@@ -221,6 +216,24 @@ WORKDIR /app
 RUN /envs/bitbox/bin/pip freeze | grep -v '@' > /tmp/constraints.txt && \
     /envs/bitbox/bin/pip install -c /tmp/constraints.txt "https://github.com/EasternJournalist/utils3d-moge/archive/62f09d58509485564e24d5d9f6aac9ee9ebc0c37.zip" && \
     git clone https://github.com/facebookresearch/sam-3d-body.git /app/SAM-3D-Body
+
+# --------------------------------------------------------------
+# Install TRACE
+# --------------------------------------------------------------
+WORKDIR /app
+RUN git clone https://github.com/compsygroup/trace.git /app/Trace && \
+    cd /app/Trace && \
+    /bin/bash -c "source /envs/bitbox/bin/activate && pip freeze | grep -v '^\-e' | grep -v '@' > /tmp/constraints.txt && pip install -c /tmp/constraints.txt -r requirements.txt && chmod +x setup.sh && ./setup.sh" && \
+    sed -i '1i import torch' facetrace/__init__.py && \
+    sed -i 's/from collections import Mapping, OrderedDict/from collections.abc import Mapping\nfrom collections import OrderedDict/g' third_party/BoT-SORT/fast_reid/fastreid/evaluation/testing.py && \
+    find third_party/BoT-SORT/fast_reid/ -name "*.py" -exec sed -i 's/from collections import Mapping/from collections.abc import Mapping/g' {} + && \
+    find third_party/BoT-SORT/fast_reid/ -name "*.py" -exec sed -i 's/from torch._six import.*/string_classes = str; int_classes = int/g' {} +
+
+# --------------------------------------------------------------
+# Install API Server Dependencies
+# --------------------------------------------------------------
+RUN /envs/bitbox/bin/pip freeze | grep -v '@' > /tmp/constraints.txt && \
+    /envs/bitbox/bin/pip install -c /tmp/constraints.txt install pyarrow
 
 # --------------------------------------------------------------
 # Workspace & Execution Setup
