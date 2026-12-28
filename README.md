@@ -1,2 +1,2 @@
 # bitbox-server
-Server backend for Bitbox
+Server backend for Bitbox (STILL UNDER CONSTRUCTION)

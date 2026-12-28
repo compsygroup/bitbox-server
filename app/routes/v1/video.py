@@ -22,9 +22,22 @@ def run_3di() -> tuple[str, bool]:
     cmd_template = f"{activate_cmd} && python process_video_bitbox.py {{output}} {{input}} {{params}}"
     return cmd_template, True
 
+def run_facialbasis() -> tuple[str, bool]:
+    """Returns the FacialBasis command template and whether it requires a GPU."""
+    activate_cmd = "source /envs/bitbox/bin/activate && cd /app/FacialBasis"
+    cmd_template = (
+        f"{activate_cmd} && "
+        f"python face_alignment/process_video.py {{input}} {{output}}/ && "
+        "f={output}/{base_name}.landmarks && awk -F',' 'NR>1 {{$1=\"\"; print substr($0,2)}}' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\" && "
+        f"python process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses && "
+        f"python compute_local_exp_coefficients.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.local_expressions && "
+        f"python produce_canonicalized_3Dlandmarks.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.landmarks_can 'BFMmm-23660'"
+    )
+    return cmd_template, True
 
 PROCESSOR_REGISTRY = {
     "3di": run_3di,
+    "facialbasis": run_facialbasis,
 }
 
 # --------------------------------------------------------------

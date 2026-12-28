@@ -233,7 +233,7 @@ RUN git clone https://github.com/compsygroup/trace.git /app/Trace && \
 # Install API Server Dependencies
 # --------------------------------------------------------------
 RUN /envs/bitbox/bin/pip freeze | grep -v '@' > /tmp/constraints.txt && \
-    /envs/bitbox/bin/pip install -c /tmp/constraints.txt install pyarrow
+    /envs/bitbox/bin/pip install -c /tmp/constraints.txt pyarrow
 
 # --------------------------------------------------------------
 # Workspace & Execution Setup
