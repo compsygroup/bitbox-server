@@ -8,8 +8,8 @@ router = APIRouter()
 
 # {
 #   "file_paths": "elaine.mp4",
-#   "output_dir": "processed",
-#   "processor": "3di",
+#   "output_dir": "",
+#   "processor": "facialbasis",
 #   "parameters": {}
 # }
 
@@ -29,7 +29,9 @@ def run_facialbasis() -> tuple[str, bool]:
         f"{activate_cmd} && "
         f"python face_alignment/process_video.py {{input}} {{output}}/ && "
         "f={output}/{base_name}.landmarks && awk -F',' 'NR>1 {{$1=\"\"; print substr($0,2)}}' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\" && "
-        f"python process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses && "
+        "python -W 'ignore:`torch.cuda.amp.custom_fwd:FutureWarning' "
+        "-W 'ignore:You are using `torch.load` with `weights_only=False`:FutureWarning' "
+        f"process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses && "
         f"python compute_local_exp_coefficients.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.local_expressions && "
         f"python produce_canonicalized_3Dlandmarks.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.landmarks_can 'BFMmm-23660'"
     )
