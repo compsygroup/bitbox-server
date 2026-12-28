@@ -207,7 +207,11 @@ RUN set -eux; \
 # --------------------------------------------------------------
 WORKDIR /app
 RUN git clone https://github.com/TaoRuijie/TalkNet-ASD.git /app/TalkNet-ASD && \
-    sed -i 's/np\.int/int/g' /app/TalkNet-ASD/model/faceDetector/s3fd/box_utils.py
+    sed -i 's/np\.int/int/g' /app/TalkNet-ASD/model/faceDetector/s3fd/box_utils.py && \
+    sed -i 's/visualization(vidTracks, scores, args)/pass/g' /app/TalkNet-ASD/demoTalkNet.py && \
+    sed -i "s/cropFile + 't.avi'/cropFile + '.avi'/g" /app/TalkNet-ASD/demoTalkNet.py && \
+    sed -i '/-c:v copy -c:a copy %s\.avi/,+3d' /app/TalkNet-ASD/demoTalkNet.py && \
+    sed -i "/sys.stderr.write('%s-%05d/d" /app/TalkNet-ASD/demoTalkNet.py
 
 # --------------------------------------------------------------
 # Install SAM-3D-Body 

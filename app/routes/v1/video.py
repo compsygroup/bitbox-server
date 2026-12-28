@@ -31,15 +31,58 @@ def run_facialbasis() -> tuple[str, bool]:
         "f={output}/{base_name}.landmarks && awk -F',' 'NR>1 {{$1=\"\"; print substr($0,2)}}' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\" && "
         "python -W 'ignore:`torch.cuda.amp.custom_fwd:FutureWarning' "
         "-W 'ignore:You are using `torch.load` with `weights_only=False`:FutureWarning' "
-        f"process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses && "
+        f"process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses {{params}} && "
         f"python compute_local_exp_coefficients.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.local_expressions && "
         f"python produce_canonicalized_3Dlandmarks.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.landmarks_can 'BFMmm-23660'"
+    )
+    return cmd_template, True
+
+def run_openface() -> tuple[str, bool]:
+    """Returns the OpenFace command template and whether it requires a GPU."""
+    activate_cmd = "source /envs/bitbox/bin/activate"
+    convert_cmd = (
+        "python -c \"import os, pandas as pd; p='{output}/{base_name}'; "
+        "df=pd.read_csv(p+'.csv', skipinitialspace=True); "
+        "df.columns=df.columns.str.strip(); "
+        "df.to_parquet(p+'.parquet', index=False); "
+        "os.remove(p+'.csv')\""
+    )
+    cmd_template = (
+        f"{activate_cmd} && "
+        f"/app/OpenFace/build/bin/FeatureExtraction -f {{input}} -out_dir {{output}} -2Dfp -3Dfp -pose -aus -gaze {{params}} && "
+        f"{convert_cmd}"
+    )
+    return cmd_template, False
+
+def run_talknet() -> tuple[str, bool]:
+    """Returns the TalkNet-ASD command template and whether it requires a GPU."""
+    activate_cmd = "source /envs/bitbox/bin/activate && cd /app/TalkNet-ASD"
+    convert_cmd = (
+        "python -c \""
+        "import pickle, pandas as pd; "
+        "p='{output}/{base_name}/pywork'; "
+        "tracks=pickle.load(open(p+'/tracks.pckl','rb')); "
+        "scores=pickle.load(open(p+'/scores.pckl','rb')); "
+        "rows=[(int(f), round(int(f)/25.0, 3), tid, float(sc), int(sc>=0), *map(float, b)) "
+        "for tid,(t,s) in enumerate(zip(tracks,scores)) "
+        "for f,b,sc in zip(t['track']['frame'], t['track']['bbox'], s)]; "
+        "pd.DataFrame(rows, columns=['frame','timestamp','track_id','score','is_speaking','x1','y1','x2','y2'])"
+        ".to_parquet('{output}/{base_name}.parquet', index=False)\""
+    )
+    cmd_template = (
+        f"{activate_cmd} && "
+        f"ln -sf {{input}} {{output}}/ && "
+        f"python demoTalkNet.py --videoFolder {{output}} --videoName {{base_name}} {{params}} && "
+        f"{convert_cmd} && "
+        f"rm -rf {{output}}/{{base_name}} {{output}}/$(basename {{input}})"
     )
     return cmd_template, True
 
 PROCESSOR_REGISTRY = {
     "3di": run_3di,
     "facialbasis": run_facialbasis,
+    "openface": run_openface,
+    "talknet": run_talknet,
 }
 
 # --------------------------------------------------------------
