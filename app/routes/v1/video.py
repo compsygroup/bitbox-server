@@ -78,11 +78,27 @@ def run_talknet() -> tuple[str, bool]:
     )
     return cmd_template, True
 
+def run_sam3d() -> tuple[str, bool]:
+    """Returns the SAM-3D-Body command template and whether it requires a GPU."""
+    activate_cmd = "source /envs/bitbox/bin/activate"
+    extra_args = (
+        "--checkpoint_path /app/SAM-3D-Body/checkpoints/sam-3d-body-dinov3/model.ckpt "
+        "--mhr_path /app/SAM-3D-Body/checkpoints/sam-3d-body-dinov3/assets/mhr_model.pt "
+        "--sam3_checkpoint /app/SAM-3D-Body/checkpoints/sam3/sam3.pt "
+        "--fov_path /app/SAM-3D-Body/checkpoints/moge-2-vitl-normal/model.pt"
+    )
+    cmd_template = (
+        f"{activate_cmd} && "
+        f"python /app/SAM-3D-Body/process_sam3dbody.py {{input}} {{output}}/{{base_name}}.parquet {extra_args} {{params}}"
+    )
+    return cmd_template, True
+
 PROCESSOR_REGISTRY = {
     "3di": run_3di,
     "facialbasis": run_facialbasis,
     "openface": run_openface,
     "talknet": run_talknet,
+    "sam3d": run_sam3d,
 }
 
 # --------------------------------------------------------------
