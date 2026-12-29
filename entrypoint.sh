@@ -143,7 +143,8 @@ fi
 # SAM-3D-Body Initialization
 # --------------------------------------------------------------
 if [ -f "$MOUNT_DIR/sam_models/sam3/sam3.pt" ] && \
-   [ -f "$MOUNT_DIR/sam_models/sam-3d-body-dinov3/model.ckpt" ]; then
+   [ -f "$MOUNT_DIR/sam_models/sam-3d-body-dinov3/model.ckpt" ] && \
+   [ -f "$MOUNT_DIR/sam_models/moge-2-vitl-normal/model.pt" ]; then
     
     ln -sfn "$MOUNT_DIR/sam_models" "$DIR_SAM/checkpoints"
     STATUS_SAM="true"

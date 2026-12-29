@@ -56,8 +56,8 @@ fi
 if [ ! -f "$MOUNT_DIR/sam_models/sam-3d-body-dinov3/model.ckpt" ]; then
     hf download facebook/sam-3d-body-dinov3 model.ckpt model_config.yaml assets/mhr_model.pt --local-dir "$MOUNT_DIR/sam_models/sam-3d-body-dinov3"
 fi
-if [ ! -f "model.pt" ]; then
-    hf download Ruicheng/moge-2-vitl-normal model.pt
+if [ ! -f "$MOUNT_DIR/sam_models/moge-2-vitl-normal/model.pt" ]; then
+    hf download microsoft/moge-2-vitl-normal model.pt --local-dir "$MOUNT_DIR/sam_models/moge-2-vitl-normal"
 fi
 
 # ==================================================
