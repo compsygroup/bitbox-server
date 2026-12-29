@@ -219,7 +219,8 @@ RUN git clone https://github.com/TaoRuijie/TalkNet-ASD.git /app/TalkNet-ASD && \
 WORKDIR /app
 RUN /envs/bitbox/bin/pip freeze | grep -v '@' > /tmp/constraints.txt && \
     /envs/bitbox/bin/pip install -c /tmp/constraints.txt "https://github.com/EasternJournalist/utils3d-moge/archive/62f09d58509485564e24d5d9f6aac9ee9ebc0c37.zip" && \
-    git clone https://github.com/facebookresearch/sam-3d-body.git /app/SAM-3D-Body
+    git clone https://github.com/facebookresearch/sam-3d-body.git /app/SAM-3D-Body && \
+    curl -fsSL https://raw.githubusercontent.com/compsygroup/bitbox-server/refs/heads/main/scripts/process_sam3dbody.py -o /app/SAM-3D-Body/process_sam3dbody.py && chmod +x /app/SAM-3D-Body/process_sam3dbody.py
 
 # --------------------------------------------------------------
 # Install TRACE
