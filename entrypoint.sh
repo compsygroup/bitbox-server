@@ -34,6 +34,8 @@ echo "========================================"
 if [ -f "$MOUNT_DIR/trace/yolov8n-face.pt" ] && \
    [ -f "$MOUNT_DIR/trace/adaface_ir50_ms1mv2.ckpt" ]; then
     
+    ln -sfn "$MOUNT_DIR/trace/yolov8n-face.pt" "$DIR_TRACE/weights"
+    ln -sfn "$MOUNT_DIR/trace/adaface_ir50_ms1mv2.ckpt" "$DIR_TRACE/weights"
     export TRACE_YOLO="$MOUNT_DIR/trace/yolov8n-face.pt"
     export TRACE_ADAFACE="$MOUNT_DIR/trace/adaface_ir50_ms1mv2.ckpt"
     STATUS_TRACE="true"

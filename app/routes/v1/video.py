@@ -7,9 +7,9 @@ from lib.models import ProcessRequest, JobResponse
 router = APIRouter()
 
 # {
-#   "file_paths": "elaine.mp4",
+#   "file_paths": "multi_face01.mp4",
 #   "output_dir": "",
-#   "processor": "facialbasis",
+#   "processor": "trace",
 #   "parameters": {}
 # }
 
@@ -93,12 +93,36 @@ def run_sam3d() -> tuple[str, bool]:
     )
     return cmd_template, True
 
+def run_trace() -> tuple[str, bool]:
+    """Returns the TRACE command template and whether it requires a GPU."""
+    activate_cmd = "source /envs/bitbox/bin/activate && cd /app/Trace"
+    convert_cmd = (
+        "python -c \""
+        "import os, json, pandas as pd; "
+        "jp='{output}/{base_name}_tracks.json'; "
+        "raw=json.load(open(jp)); "
+        "sf=int(raw.get('start_frame',0)); fps=raw.get('src_fps'); "
+        "rows=[[sf+i, round((sf+i)/fps,4) if fps else None, int(tid), float(c), *map(float,b), *(float(v) for pt in l for v in pt)] "
+        "for tid,td in raw.get('tracks',{{}}).items() "
+        "for i,(c,b,l) in enumerate(zip(td['det_conf'],td['bboxes'],td['landmarks'])) if c>0.0]; "
+        "cols=['frame','timestamp','track_id','confidence','x','y','w','h']+[f'{{a}}{{i}}' for i in range(51) for a in ('x','y')]; "
+        "pd.DataFrame(rows, columns=cols).to_parquet('{output}/{base_name}.parquet', index=False); "
+        "os.remove(jp)\""
+    )
+    cmd_template = (
+        f"{activate_cmd} && "
+        f"python -m facetrace.cli {{input}} -o {{output}} {{params}} && "
+        f"{convert_cmd}"
+    )
+    return cmd_template, True
+
 PROCESSOR_REGISTRY = {
     "3di": run_3di,
     "facialbasis": run_facialbasis,
     "openface": run_openface,
     "talknet": run_talknet,
     "sam3d": run_sam3d,
+    "trace": run_trace,
 }
 
 # --------------------------------------------------------------
