@@ -1,8 +1,9 @@
 import os
-from typing import Dict, Any, Callable, Tuple, List, Union
+from typing import Dict, Any, Callable, Tuple, List
 from lib.readers import reader3DI, readerFB, readerOF, readerTN, readerSAM, readerTR
 
-def get_3di_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_3di_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "rectangle": (p, reader3DI.read_rectangles),
@@ -12,7 +13,8 @@ def get_3di_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callab
         "expression": (p, reader3DI.read_expression),
     }
 
-def get_fb_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_fb_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "rectangle": (p, reader3DI.read_rectangles),
@@ -22,7 +24,8 @@ def get_fb_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callabl
         "expression": (p, reader3DI.read_expression),
     }
 
-def get_of_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_of_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "confidence": (p, readerOF.read_confidence),
@@ -33,14 +36,16 @@ def get_of_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callabl
         "expression": (p, readerOF.read_expression),
     }
 
-def get_tn_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_tn_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "speech": (p, readerTN.read_speech),
         "rectangle": (p, readerTN.read_rectangles),
     }
 
-def get_sam_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_sam_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "rectangle": (p, readerSAM.read_rectangles),
@@ -50,13 +55,15 @@ def get_sam_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callab
         "pose": (p, readerSAM.read_pose),
     }
 
-def get_tr_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+
+def get_tr_map(base_name: str) -> Dict[str, Tuple[str, Callable]]:
     p = f"{base_name}.parquet"
     return {
         "rectangle": (p, readerTR.read_rectangles),
         "landmark": (p, readerTR.read_landmarks),
         "tracks": (p, readerTR.read_tracks),
     }
+
 
 READER_REGISTRY: Dict[str, Callable] = {
     "3di": get_3di_map,
@@ -66,6 +73,7 @@ READER_REGISTRY: Dict[str, Callable] = {
     "sam3d": get_sam_map,
     "trace": get_tr_map,
 }
+
 
 def build_manifest(job_data: Dict[str, Any], output_base: str) -> List[Dict[str, Any]]:
     processor = job_data["processor"].lower()
@@ -82,12 +90,11 @@ def build_manifest(job_data: Dict[str, Any], output_base: str) -> List[Dict[str,
         measure_map = READER_REGISTRY[processor](base_name)
         measures = {}
 
-        for measure, (sub_paths, _) in measure_map.items():
-            paths = sub_paths if isinstance(sub_paths, (list, tuple)) else [sub_paths]
-            rel_paths = [os.path.join(rel_output_dir, rel_no_ext, job_data["processor"], p) for p in paths]
-            if all(os.path.exists(os.path.join(output_base, rp)) for rp in rel_paths):
+        for measure, (sub_path, _) in measure_map.items():
+            rel_path = os.path.join(rel_output_dir, rel_no_ext, job_data["processor"], sub_path)
+            if os.path.exists(os.path.join(output_base, rel_path)):
                 measures[measure] = {
-                    "path": rel_paths[0] if len(rel_paths) == 1 else rel_paths,
+                    "path": rel_path,
                     "url": f"/jobs/{job_id}/results/{idx}/{measure}"
                 }
 
@@ -98,6 +105,7 @@ def build_manifest(job_data: Dict[str, Any], output_base: str) -> List[Dict[str,
         })
 
     return manifest
+
 
 def read_measure(job_data: Dict[str, Any], file_idx: int, measure: str, output_base: str) -> Dict[str, Any]:
     processor = job_data["processor"].lower()
@@ -115,13 +123,11 @@ def read_measure(job_data: Dict[str, Any], file_idx: int, measure: str, output_b
     if measure not in measure_map:
         raise KeyError(f"Unsupported measure '{measure}' for processor '{processor}'")
 
-    sub_paths, reader_func = measure_map[measure]
-    paths = sub_paths if isinstance(sub_paths, (list, tuple)) else [sub_paths]
+    sub_path, reader_func = measure_map[measure]
     rel_output_dir = job_data["output_dir"].lstrip("/")
-    full_paths = [os.path.join(output_base, rel_output_dir, rel_no_ext, job_data["processor"], p) for p in paths]
+    full_path = os.path.join(output_base, rel_output_dir, rel_no_ext, job_data["processor"], sub_path)
 
-    for fp in full_paths:
-        if not os.path.exists(fp):
-            raise FileNotFoundError(f"Output file not found: {fp}")
+    if not os.path.exists(full_path):
+        raise FileNotFoundError(f"Output file not found: {full_path}")
 
-    return reader_func(*full_paths)
+    return reader_func(full_path)
