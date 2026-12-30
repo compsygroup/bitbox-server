@@ -265,11 +265,11 @@ def recover_full_rodrigues(landmarks_2d, rodrigues_pred, scale=1.5, off=(25,25))
 
     return rodrigues_out
 
-def read_pose(file, landmark_file):
-    rodrigues = np.loadtxt(file, ndmin=2)
-    landmarks_2d = np.loadtxt(landmark_file, ndmin=2)
-    # only rotations are meaningful in 3DI-lite
-    rodrigues = rodrigues[:, 3:]
+def read_pose(file):
+    lmk_cols = [f'{c}{i}' for i in range(51) for c in ('x', 'y')]
+    df = pd.read_parquet(file, columns=['frame', 'timestamp', 'track_id', 'rvec_x', 'rvec_y', 'rvec_z'] + lmk_cols)
+    rodrigues = df[['rvec_x', 'rvec_y', 'rvec_z']].to_numpy().copy()
+    landmarks_2d = df[lmk_cols].to_numpy()
     
     # recover full Rodrigues in original image coords
     rodrigues[:,0] = -rodrigues[:,0]    
@@ -289,15 +289,20 @@ def read_pose(file, landmark_file):
     euler[np.abs(euler[:,1])>1.57, 1] = np.nan
     euler[np.abs(euler[:,2])>0.785, 2] = np.nan
     
-    data = pd.DataFrame(euler, columns=['rx', 'ry', 'rz'])
+    data = pd.DataFrame({
+        'frame': df['frame'].to_numpy(),
+        'timestamp': df['timestamp'].to_numpy(),
+        'track_id': df['track_id'].to_numpy(),
+        'rx': euler[:, 0],
+        'ry': euler[:, 1],
+        'rz': euler[:, 2],
+    })
 
-    dict = {
+    return {
         'backend': 'facialbasis',
-        'frame count': data.shape[0],
+        'frame count': int(data['frame'].nunique()) if not data.empty else 0,
         'type': 'pose',
-        'format': 'for each frame (rows) [rx, ry, rz] values of the detected face pose',
+        'format': 'for each tracked face frame (rows) [frame, timestamp, track_id, rx, ry, rz] values of the detected face pose',
         'dimension': 3,
         'data': data
     }
-
-    return dict

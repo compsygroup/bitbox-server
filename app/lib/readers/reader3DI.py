@@ -1,5 +1,19 @@
 import pandas as pd
-import numpy as np
+import pyarrow.parquet as pq
+
+_LE_IDX = {
+    'lb': (0, 5),
+    'rb': (5, 10),
+    'no': (10, 13),
+    'le': (13, 20),
+    're': (20, 27),
+    'mo': (27, 50),
+}
+_LOCAL_EXP_COLS = [
+    f'{key}{i}'
+    for key, (start, end) in _LE_IDX.items()
+    for i in range(end - start)
+]
 
 
 def read_rectangles(file):
@@ -63,84 +77,28 @@ def read_landmarks3d(file):
     }
 
 
-def read_landmarks(file):
-    _data = np.loadtxt(file, ndmin=2)
-    num_cols = _data.shape[1]
-
-    if num_cols == 102:  # 51 * 2
-        schema = 'ibug51'
-        axes = 'xy'
-        dim = 2
-        lm_type = 'landmark'
-        fmt = 'for each frame (rows) [x, y] values of the detected landmarks'
-    elif num_cols == 153:  # 51 * 3
-        schema = 'ibug51'
-        axes = 'xyz'
-        dim = 3
-        lm_type = 'landmark-can'
-        fmt = 'for each frame (rows) [x, y, z] values of the canonicalized landmarks'
-    else:
-        raise ValueError("Unrecognized landmark schema.")
-
-    num_landmarks = num_cols // dim
-    column_list = [f'{c}{i}' for i in range(num_landmarks) for c in axes]
-    data = pd.DataFrame(_data, columns=column_list)
-
-    return {
-        'backend': '3di',
-        'frame count': data.shape[0],
-        'type': lm_type,
-        'format': fmt,
-        'schema': schema,
-        'dimension': dim,
-        'data': data
-    }
-
-
 def read_expression(file):
-    if file.endswith('.parquet'):
-        cols = ['frame', 'timestamp', 'track_id'] + [f'ge{i}' for i in range(79)]
-        data = pd.read_parquet(file, columns=cols)
-        return {
-            'backend': '3di',
-            'frame count': int(data['frame'].nunique()) if not data.empty else 0,
-            'type': 'expression',
-            'format': 'for each tracked face frame (rows) [frame, timestamp, track_id, ge0, ..., ge78]',
-            'schema': '3di-g79',
-            'dimension': 3,
-            'data': data
-        }
+    schema_cols = set(pq.read_schema(file).names)
 
-    _data = np.loadtxt(file, ndmin=2)
-    num_coeff = _data.shape[1]
-
-    if num_coeff == 79:
+    if 'ge0' in schema_cols:
         backend = '3di'
         schema = '3di-g79'
-        column_list = ['ge' + str(i) for i in range(num_coeff)]
-        fmt = 'for each frame (rows) [ge0, ge1, ..., ge78] values corresponding to global expression coefficients'
-    elif num_coeff == 50:
+        exp_cols = [f'ge{i}' for i in range(79)]
+        fmt = 'for each tracked face frame (rows) [frame, timestamp, track_id, ge0, ..., ge78]'
+    elif 'lb0' in schema_cols:
         backend = 'facialbasis'
         schema = 'facialbasis-l50'
-        le_idx = {'lb': (0, 5),
-                  'rb': (5, 10),
-                  'no': (10, 13),
-                  'le': (13, 20),
-                  're': (20, 27),
-                  'mo': (27, 50)}
-        column_list = []
-        for key, value in le_idx.items():
-            for i, _ in enumerate(range(value[0], value[1])):
-                column_list.append(f'{key}{i}')
-        fmt = 'for each frame (rows) [lb0, lb1, ...] values corresponding to localized expression coefficients'
+        exp_cols = _LOCAL_EXP_COLS
+        fmt = 'for each tracked face frame (rows) [frame, timestamp, track_id, lb0, lb1, ...]'
     else:
         raise ValueError("Unrecognized expression schema.")
 
-    data = pd.DataFrame(_data, columns=column_list)
+    cols = ['frame', 'timestamp', 'track_id'] + exp_cols
+    data = pd.read_parquet(file, columns=cols)
 
     return {
         'backend': backend,
-        'frame count': data.shape[0],
+        'frame count': int(data['frame'].nunique()) if not data.empty else 0,
         'type': 'expression',
         'format': fmt,
         'schema': schema,

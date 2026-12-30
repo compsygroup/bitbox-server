@@ -25,16 +25,7 @@ def run_3di() -> tuple[str, bool]:
 def run_facialbasis() -> tuple[str, bool]:
     """Returns the FacialBasis command template and whether it requires a GPU."""
     activate_cmd = "source /envs/bitbox/bin/activate && cd /app/FacialBasis"
-    cmd_template = (
-        f"{activate_cmd} && "
-        f"python face_alignment/process_video.py {{input}} {{output}}/ && "
-        "f={output}/{base_name}.landmarks && awk -F',' 'NR>1 {{$1=\"\"; print substr($0,2)}}' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\" && "
-        "python -W 'ignore:`torch.cuda.amp.custom_fwd:FutureWarning' "
-        "-W 'ignore:You are using `torch.load` with `weights_only=False`:FutureWarning' "
-        f"process_video.py {{input}} {{output}}/{{base_name}}.landmarks {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.poses {{params}} && "
-        f"python compute_local_exp_coefficients.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.local_expressions && "
-        f"python produce_canonicalized_3Dlandmarks.py {{output}}/{{base_name}}.expressions {{output}}/{{base_name}}.landmarks_can 'BFMmm-23660'"
-    )
+    cmd_template = f"{activate_cmd} && python process_facialbasis.py {{output}} {{input}} {{params}}"
     return cmd_template, True
 
 def run_openface() -> tuple[str, bool]:

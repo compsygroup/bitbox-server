@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-IMAGE_NAME="bitbox-server:optimized"
+IMAGE_NAME="bitbox-server:latest"
 
 echo "Cleaning up old containers..."
 # Find and remove only the containers using this specific image

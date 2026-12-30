@@ -13,11 +13,13 @@ def get_3di_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callab
     }
 
 def get_fb_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+    p = f"{base_name}.parquet"
     return {
-        "landmark": (f"{base_name}.landmarks", reader3DI.read_landmarks),
-        "landmark-can": (f"{base_name}.landmarks_can", reader3DI.read_landmarks),
-        "pose": ([f"{base_name}.poses", f"{base_name}.landmarks"], readerFB.read_pose),
-        "expression": (f"{base_name}.expressions", reader3DI.read_expression),
+        "rectangle": (p, reader3DI.read_rectangles),
+        "landmark": (p, reader3DI.read_landmarks2d),
+        "landmark-can": (p, reader3DI.read_landmarks3d),
+        "pose": (p, readerFB.read_pose),
+        "expression": (p, reader3DI.read_expression),
     }
 
 def get_of_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
