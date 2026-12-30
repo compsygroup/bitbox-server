@@ -3,12 +3,13 @@ from typing import Dict, Any, Callable, Tuple, List, Union
 from lib.readers import reader3DI, readerFB, readerOF, readerTN, readerSAM, readerTR
 
 def get_3di_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:
+    p = f"{base_name}.parquet"
     return {
-        "rectangle": (f"{base_name}.face_rects", reader3DI.read_rectangles),
-        "landmark": (f"{base_name}.landmarks.global4", reader3DI.read_landmarks),
-        "landmark-can": (f"BFMmm-19830.cfg1.global4/{base_name}.canonical_lmks", reader3DI.read_landmarks),
-        "pose": (f"BFMmm-19830.cfg1.global4/{base_name}.poses_smooth", reader3DI.read_pose),
-        "expression": (f"BFMmm-19830.cfg1.global4/{base_name}.expressions_smooth", reader3DI.read_expression),
+        "rectangle": (p, reader3DI.read_rectangles),
+        "landmark": (p, reader3DI.read_landmarks2d),
+        "landmark-can": (p, reader3DI.read_landmarks3d),
+        "pose": (p, reader3DI.read_pose),
+        "expression": (p, reader3DI.read_expression),
     }
 
 def get_fb_map(base_name: str) -> Dict[str, Tuple[Union[str, List[str]], Callable]]:

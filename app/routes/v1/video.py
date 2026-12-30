@@ -19,7 +19,7 @@ router = APIRouter()
 def run_3di() -> tuple[str, bool]:
     """Returns the 3DI command template and whether it requires a GPU."""
     activate_cmd = "source /envs/bitbox/bin/activate && cd /app/3DI"
-    cmd_template = f"{activate_cmd} && python process_video_bitbox.py {{output}} {{input}} {{params}}"
+    cmd_template = f"{activate_cmd} && python process_3di.py {{output}} {{input}} {{params}}"
     return cmd_template, True
 
 def run_facialbasis() -> tuple[str, bool]:

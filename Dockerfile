@@ -127,6 +127,8 @@ RUN git clone --branch bitbox_v1.1 https://github.com/compsygroup/3DI.git /app_3
     cd /app_3di_tmp/build/scripts && chmod +x *.py && \
     mv /app_3di_tmp/build /app/3DI && \
     rm -rf /app_3di_tmp
+RUN curl -fsSL https://raw.githubusercontent.com/compsygroup/bitbox-server/refs/heads/main/scripts/process_3di.py -o /app/3DI/process_3di.py && chmod +x /app/3DI/process_3di.py && \
+    curl -fsSL https://raw.githubusercontent.com/compsygroup/bitbox-server/refs/heads/main/scripts/process_3di_single_person.py -o /app/3DI/process_3di_single_person.py && chmod +x /app/3DI/process_3di_single_person.py
 
 # --------------------------------------------------------------
 # Install FacialBasis
